@@ -1,0 +1,144 @@
+@page
+@model DetailsModel
+@{
+    ViewData["Title"] = $"Case #{Model.Case.Id}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Case #@Model.Case.Id</h2>
+    <div>
+        <a asp-page="Edit" asp-route-id="@Model.Case.Id" class="btn btn-warning">Edit</a>
+        <a asp-page="Index" class="btn btn-secondary">Back to List</a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Case Details</h5>
+            </div>
+            <div class="card-body">
+                <h4>@Model.Case.Title</h4>
+                <p class="text-muted">@Model.Case.Description</p>
+
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <p><strong>Status:</strong> <span class="badge bg-primary">@Model.Case.Status</span></p>
+                        <p><strong>Priority:</strong> <span class="badge bg-warning">@Model.Case.Priority</span></p>
+                        <p><strong>Category:</strong> @(Model.Case.Category ?? "N/A")</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Created By:</strong> @Model.Case.CreatedBy.FullName</p>
+                        <p><strong>Assigned To:</strong> @(Model.Case.AssignedTo?.FullName ?? "Unassigned")</p>
+                        <p><strong>Created:</strong> @Model.Case.CreatedAt.ToString("yyyy-MM-dd HH:mm")</p>
+                        @if (Model.Case.UpdatedAt.HasValue)
+                        {
+                            <p><strong>Updated:</strong> @Model.Case.UpdatedAt.Value.ToString("yyyy-MM-dd HH:mm")</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Notes & Comments</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" asp-page-handler="AddNote" asp-route-id="@Model.Case.Id">
+                    <div class="mb-3">
+                        <textarea asp-for="NoteContent" class="form-control" rows="3" placeholder="Add a note..."></textarea>
+                    </div>
+                    <div class="mb-3 form-check">
+                        <input asp-for="IsInternalNote" class="form-check-input" />
+                        <label asp-for="IsInternalNote" class="form-check-label">Internal Note (not visible to customer)</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Add Note</button>
+                </form>
+
+                <hr />
+
+                @foreach (var note in Model.Case.Notes)
+                {
+                    <div class="card mb-2 @(note.IsInternal ? "border-warning" : "")">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <strong>@note.CreatedBy.FullName</strong>
+                                <small class="text-muted">@note.CreatedAt.ToString("yyyy-MM-dd HH:mm")</small>
+                            </div>
+                            @if (note.IsInternal)
+                            {
+                                <span class="badge bg-warning text-dark">Internal</span>
+                            }
+                            <p class="mb-0 mt-2">@note.Content</p>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Attachments</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" asp-page-handler="UploadFile" asp-route-id="@Model.Case.Id" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <input asp-for="Attachment" class="form-control" type="file" />
+                    </div>
+                    <button type="submit" class="btn btn-primary">Upload File</button>
+                </form>
+
+                <hr />
+
+                <div class="list-group">
+                    @foreach (var attachment in Model.Case.Attachments)
+                    {
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <i class="bi bi-file-earmark"></i>
+                                <a href="/api/files/@attachment.Id">@attachment.FileName</a>
+                                <small class="text-muted">(@(attachment.FileSize / 1024)KB)</small>
+                                <br />
+                                <small class="text-muted">Uploaded by @attachment.UploadedBy.FullName on @attachment.UploadedAt.ToString("yyyy-MM-dd HH:mm")</small>
+                            </div>
+                            <form method="post" asp-page-handler="DeleteFile" asp-route-id="@Model.Case.Id" asp-route-attachmentId="@attachment.Id" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this file?')">Delete</button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5>Audit History</h5>
+            </div>
+            <div class="card-body" style="max-height: 600px; overflow-y: auto;">
+                @foreach (var audit in Model.AuditHistory)
+                {
+                    <div class="mb-3 pb-3 border-bottom">
+                        <strong>@audit.Action</strong>
+                        <br />
+                        <small class="text-muted">@audit.CreatedBy.FullName</small>
+                        <br />
+                        <small class="text-muted">@audit.CreatedAt.ToString("yyyy-MM-dd HH:mm")</small>
+                        @if (!string.IsNullOrEmpty(audit.Changes))
+                        {
+                            <br />
+                            <small><code>@audit.Changes</code></small>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

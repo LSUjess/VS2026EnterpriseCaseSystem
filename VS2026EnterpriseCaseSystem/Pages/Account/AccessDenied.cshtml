@@ -1,0 +1,11 @@
+@page
+@model AccessDeniedModel
+@{
+    ViewData["Title"] = "Access Denied";
+}
+
+<div class="text-center">
+    <h1 class="text-danger">Access Denied</h1>
+    <p class="lead">You do not have permission to access this resource.</p>
+    <a asp-page="/Cases/Index" class="btn btn-primary">Return to Cases</a>
+</div>
